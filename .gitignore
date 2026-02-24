@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual env
+vuldet/
+venv/
+
+# Models
+*.pt
+*.pth
+checkpoints/
+
+# Dataset
+*.jsonl
+dataset/
+
+# VS Code
+.vscode/
+
+# Large outputs
+visualizations/
