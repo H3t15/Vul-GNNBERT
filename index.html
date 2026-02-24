@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VulnScan — C/C++ Vulnerability Detector</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Inter:wght@300;400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0d1117;
+    --surface:   #161b22;
+    --border:    #30363d;
+    --accent:    #58a6ff;
+    --green:     #3fb950;
+    --red:       #f85149;
+    --yellow:    #d29922;
+    --purple:    #bc8cff;
+    --text:      #e6edf3;
+    --subtext:   #8b949e;
+    --radius:    10px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+  }
+
+  /* ── Header ── */
+  header {
+    width: 100%;
+    max-width: 900px;
+    margin-bottom: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  .logo h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .logo h1 span { color: var(--accent); }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    color: var(--subtext);
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--subtext);
+    transition: background 0.3s;
+  }
+  .status-dot.online  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-dot.offline { background: var(--red);   box-shadow: 0 0 6px var(--red); }
+
+  /* ── Main card ── */
+  .card {
+    width: 100%; max-width: 900px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--subtext);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    color: var(--subtext);
+  }
+
+  select, input[type="range"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 5px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  select:hover, select:focus { border-color: var(--accent); }
+
+  input[type="range"] {
+    padding: 0;
+    width: 90px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* ── Code editor ── */
+  .editor-wrapper {
+    position: relative;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 320px;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.5px;
+    line-height: 1.65;
+    padding: 20px;
+    resize: vertical;
+    outline: none;
+    tab-size: 4;
+  }
+
+  textarea::placeholder { color: var(--subtext); opacity: 0.5; }
+
+  .char-count {
+    position: absolute;
+    bottom: 10px; right: 14px;
+    font-size: 11px;
+    color: var(--subtext);
+    opacity: 0.6;
+    font-family: 'JetBrains Mono', monospace;
+    pointer-events: none;
+  }
+
+  /* ── Action bar ── */
+  .action-bar {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    transition: all 0.18s;
+    outline: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0d1117;
+  }
+  .btn-primary:hover  { background: #79b8ff; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--subtext);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .split-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--subtext);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .split-toggle input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 14px; height: 14px;
+    cursor: pointer;
+  }
+
+  /* ── Result panel ── */
+  #result-panel {
+    display: none;
+    width: 100%; max-width: 900px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Single result */
+  .result-single {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .result-header {
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .verdict-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .verdict-badge.vulnerable { color: var(--red); }
+  .verdict-badge.clean      { color: var(--green); }
+
+  .risk-tag {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .risk-HIGH   { background: rgba(248,81,73,0.15);  color: var(--red);    border: 1px solid rgba(248,81,73,0.3); }
+  .risk-MEDIUM { background: rgba(210,153,34,0.15); color: var(--yellow); border: 1px solid rgba(210,153,34,0.3); }
+  .risk-LOW    { background: rgba(210,153,34,0.10); color: var(--yellow); border: 1px solid rgba(210,153,34,0.2); }
+  .risk-SAFE   { background: rgba(63,185,80,0.12);  color: var(--green);  border: 1px solid rgba(63,185,80,0.25); }
+
+  .result-body {
+    padding: 0 24px 20px;
+  }
+
+  .metric-row {
+    margin-bottom: 14px;
+  }
+
+  .metric-label {
+    font-size: 12px;
+    color: var(--subtext);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .prob-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .prob-bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--bg);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .prob-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .prob-bar-fill.vul  { background: linear-gradient(90deg, #f85149, #ff6b6b); }
+  .prob-bar-fill.safe { background: linear-gradient(90deg, #3fb950, #5bdb6d); }
+
+  .prob-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    min-width: 52px;
+    text-align: right;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .meta-item {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+
+  .meta-item .label {
+    font-size: 11px;
+    color: var(--subtext);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+
+  .meta-item .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  /* Multi-function results */
+  .result-multi {}
+
+  .summary-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 24px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .summary-stat { text-align: center; }
+  .summary-stat .num {
+    font-size: 28px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1;
+  }
+  .summary-stat .lbl {
+    font-size: 12px;
+    color: var(--subtext);
+    margin-top: 3px;
+  }
+  .num.red    { color: var(--red); }
+  .num.green  { color: var(--green); }
+  .num.accent { color: var(--accent); }
+
+  .func-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .func-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    transition: border-color 0.2s;
+    cursor: pointer;
+  }
+  .func-card:hover { border-color: var(--accent); }
+  .func-card.is-vul { border-left: 3px solid var(--red); }
+  .func-card.is-safe { border-left: 3px solid var(--green); }
+
+  .func-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .func-prob {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--subtext);
+  }
+
+  .func-prob .p { font-weight: 600; }
+  .func-prob .p.red   { color: var(--red); }
+  .func-prob .p.green { color: var(--green); }
+
+  /* ── Loading spinner ── */
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(88,166,255,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Error toast ── */
+  .toast {
+    position: fixed;
+    bottom: 30px; right: 30px;
+    background: #1e0a09;
+    border: 1px solid var(--red);
+    color: var(--red);
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    max-width: 380px;
+    z-index: 999;
+    animation: fadeIn 0.25s ease;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+
+  /* ── Footer ── */
+  footer {
+    margin-top: 32px;
+    font-size: 12px;
+    color: var(--subtext);
+    opacity: 0.5;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🔍</div>
+    <h1>Vuln<span>Scan</span></h1>
+  </div>
+  <div class="status-pill">
+    <div class="status-dot" id="status-dot"></div>
+    <span id="status-text">Connecting...</span>
+  </div>
+</header>
+
+<!-- Editor card -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Code Input</span>
+    <div class="controls">
+      <div class="control-group">
+        <span>Language</span>
+        <select id="lang-select">
+          <option value="auto">Auto-detect</option>
+          <option value="c">C</option>
+          <option value="cpp">C++</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <span>Threshold</span>
+        <input type="range" id="threshold" min="0.1" max="0.9" step="0.05" value="0.5">
+        <span id="threshold-val" style="font-family:monospace;font-size:13px;min-width:30px">0.50</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="editor-wrapper">
+    <textarea id="code-input"
+      placeholder="Paste your C or C++ function here...
+
+Example:
+int process(char *input) {
+    char buf[64];
+    strcpy(buf, input);
+    return 0;
+}"></textarea>
+    <div class="char-count" id="char-count">0 chars</div>
+  </div>
+
+  <div class="action-bar">
+    <label class="split-toggle">
+      <input type="checkbox" id="split-toggle">
+      Analyse each function separately
+    </label>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-secondary" onclick="clearAll()">Clear</button>
+      <button class="btn btn-primary" id="scan-btn" onclick="runScan()">
+        <span>Scan Code</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Result panel -->
+<div id="result-panel"></div>
+
+<footer>GNN + CodeBERT Vulnerability Classifier &nbsp;·&nbsp; Trained on BigVul</footer>
+
+<script>
+const API = "http://localhost:5000";   // ← change this to your server URL
+
+// ── Status check ────────────────────────────────────────────────────
+async function checkStatus() {
+  try {
+    const r = await fetch(`${API}/health`, { signal: AbortSignal.timeout(3000) });
+    const data = await r.json();
+    document.getElementById("status-dot").className  = "status-dot online";
+    document.getElementById("status-text").textContent = data.model_loaded
+      ? "Model ready" : "API online (loading model...)";
+  } catch {
+    document.getElementById("status-dot").className  = "status-dot offline";
+    document.getElementById("status-text").textContent = "API offline";
+  }
+}
+checkStatus();
+setInterval(checkStatus, 10000);
+
+// ── Threshold slider ─────────────────────────────────────────────────
+const slider = document.getElementById("threshold");
+const thVal  = document.getElementById("threshold-val");
+slider.addEventListener("input", () => {
+  thVal.textContent = parseFloat(slider.value).toFixed(2);
+});
+
+// ── Char count ───────────────────────────────────────────────────────
+const codeInput = document.getElementById("code-input");
+codeInput.addEventListener("input", () => {
+  document.getElementById("char-count").textContent =
+    codeInput.value.length.toLocaleString() + " chars";
+});
+
+// ── Scan ─────────────────────────────────────────────────────────────
+async function runScan() {
+  const code      = codeInput.value.trim();
+  const language  = document.getElementById("lang-select").value;
+  const threshold = parseFloat(slider.value);
+  const split     = document.getElementById("split-toggle").checked;
+
+  if (!code) { showToast("Please paste some code first."); return; }
+
+  const btn  = document.getElementById("scan-btn");
+  btn.innerHTML = '<div class="spinner"></div> Scanning...';
+  btn.disabled  = true;
+
+  try {
+    const res = await fetch(`${API}/predict`, {
+      method : "POST",
+      headers: { "Content-Type": "application/json" },
+      body   : JSON.stringify({ code, language, threshold,
+                                 split_functions: split }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    renderResult(data);
+
+  } catch (e) {
+    showToast("Scan failed: " + e.message);
+  } finally {
+    btn.innerHTML = "<span>Scan Code</span>";
+    btn.disabled  = false;
+  }
+}
+
+// ── Render single result ─────────────────────────────────────────────
+function renderResult(data) {
+  const panel = document.getElementById("result-panel");
+  panel.style.display = "block";
+
+  if (data.mode === "multi_function") {
+    renderMulti(data, panel);
+  } else {
+    renderSingle(data, panel);
+  }
+
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderSingle(d, panel) {
+  const isVul   = d.label === "VULNERABLE";
+  const vulPct  = (d.probability  * 100).toFixed(2);
+  const safePct = (d.clean_prob   * 100).toFixed(2);
+  const confPct = (d.confidence   * 100).toFixed(1);
+
+  panel.innerHTML = `
+    <div class="result-single">
+      <div class="result-header" style="background:${isVul
+        ? 'rgba(248,81,73,0.06)' : 'rgba(63,185,80,0.06)'}">
+        <div class="verdict-badge ${isVul ? 'vulnerable' : 'clean'}">
+          ${isVul ? '⚠' : '✓'} &nbsp;${d.label}
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="risk-tag risk-${d.risk_level}">${d.risk_level}</span>
+        </div>
+      </div>
+      <div class="result-body">
+
+        <div class="metric-row">
+          <div class="metric-label">Vulnerable probability</div>
+          <div class="prob-bar-wrap">
+            <div class="prob-bar-track">
+              <div class="prob-bar-fill vul" style="width:${vulPct}%"></div>
+            </div>
+            <div class="prob-val" style="color:${isVul?'var(--red)':'var(--subtext)'}">
+              ${vulPct}%
+            </div>
+          </div>
+        </div>
+
+        <div class="metric-row">
+          <div class="metric-label">Safe probability</div>
+          <div class="prob-bar-wrap">
+            <div class="prob-bar-track">
+              <div class="prob-bar-fill safe" style="width:${safePct}%"></div>
+            </div>
+            <div class="prob-val" style="color:${!isVul?'var(--green)':'var(--subtext)'}">
+              ${safePct}%
+            </div>
+          </div>
+        </div>
+
+        <div class="metric-row">
+          <div class="metric-label">Confidence</div>
+          <div class="prob-bar-wrap">
+            <div class="prob-bar-track">
+              <div class="prob-bar-fill"
+                   style="width:${confPct}%;background:linear-gradient(90deg,var(--purple),var(--accent))">
+              </div>
+            </div>
+            <div class="prob-val" style="color:var(--purple)">${confPct}%</div>
+          </div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <div class="label">Language</div>
+            <div class="value">${d.language?.toUpperCase() || '—'}</div>
+          </div>
+          <div class="meta-item">
+            <div class="label">AST Nodes</div>
+            <div class="value">${d.ast_nodes ?? '—'}</div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Threshold</div>
+            <div class="value">${d.threshold}</div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Inference</div>
+            <div class="value">${d.inference_ms} ms</div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Device</div>
+            <div class="value">${d.device?.toUpperCase() || '—'}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderMulti(data, panel) {
+  const funcCards = data.results.map(r => {
+    const isVul = r.label === "VULNERABLE";
+    const pct   = (r.probability * 100).toFixed(1);
+    return `
+      <div class="func-card ${isVul ? 'is-vul' : 'is-safe'}">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:16px">${isVul ? '⚠' : '✓'}</span>
+          <span class="func-name">${r.func_name || 'anonymous'}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="risk-tag risk-${r.risk_level}">${r.risk_level}</span>
+          <span class="func-prob">
+            <span class="p ${isVul?'red':'green'}">${pct}%</span> vuln
+          </span>
+        </div>
+      </div>`;
+  }).join("");
+
+  panel.innerHTML = `
+    <div class="result-multi">
+      <div class="summary-bar">
+        <div class="summary-stat">
+          <div class="num accent">${data.total}</div>
+          <div class="lbl">Functions</div>
+        </div>
+        <div style="width:1px;height:40px;background:var(--border)"></div>
+        <div class="summary-stat">
+          <div class="num red">${data.vulnerable}</div>
+          <div class="lbl">Vulnerable</div>
+        </div>
+        <div class="summary-stat">
+          <div class="num green">${data.clean}</div>
+          <div class="lbl">Clean</div>
+        </div>
+      </div>
+      <div class="func-list">${funcCards}</div>
+    </div>`;
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────
+function clearAll() {
+  codeInput.value = "";
+  document.getElementById("char-count").textContent = "0 chars";
+  document.getElementById("result-panel").style.display = "none";
+  codeInput.focus();
+}
+
+function showToast(msg) {
+  const t = document.createElement("div");
+  t.className   = "toast";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+// ── Keyboard shortcut: Ctrl+Enter to scan ────────────────────────────
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") runScan();
+});
+</script>
+</body>
+</html>
